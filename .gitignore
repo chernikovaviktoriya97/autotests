@@ -1,0 +1,29 @@
+
+# Playwright
+node_modules/
+test-results/
+playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+.auth/
+state/
+*.storage-state.json
+.playwright-mcp/
+.env
+.env.uat
+# Allure generated output (config stays tracked under reports/allure/)
+reports/allure/results/
+reports/allure/html/
+allure-results/
+allure-report/
+.scannerwork/
+.sonarlint/
+sonar-project.properties
+.vscode/
+
+# Temporary agent discovery/debug artifacts
+discover-*-output.json
+scripts/debug-*.mjs
+scripts/discover-*.mjs
+scripts/scratch-*.mjs
