@@ -58,6 +58,8 @@ describe("private chat flow", () => {
   it("sends event details and schedules reminders after Да confirmation", () => {
     const store = createMemoryStore();
     startPrivate(store);
+    rememberPoll({ store, pollId: "p1", chatId: 7, messageId: 10 });
+    planPollAnswer({ store, pollId: "p1", userId: 7, optionIds: [0] });
 
     const actions = planCallback({
       store,
@@ -115,6 +117,80 @@ describe("private chat flow", () => {
     assert.match(last.text, /Получится ли прийти/);
     assert.match(last.text, new RegExp(EVENT.vividDescription));
     assert.equal(last.replyMarkup.inline_keyboard[0][0].callback_data, "maybe_yes");
+  });
+});
+
+describe("revote", () => {
+  it("runs the Нет branch after changing the answer from Да", () => {
+    const store = createMemoryStore();
+    startPrivate(store);
+    rememberPoll({ store, pollId: "p1", chatId: 7, messageId: 10 });
+
+    planPollAnswer({ store, pollId: "p1", userId: 7, optionIds: [0] });
+    planCallback({ store, userId: 7, chatId: 7, data: "confirm_yes" });
+
+    const actions = planPollAnswer({
+      store,
+      pollId: "p1",
+      userId: 7,
+      optionIds: [1],
+    });
+
+    assert.equal(store.getUser(7).latestVote, VOTE.NO);
+    assert.equal(store.getUser(7).confirmed, false);
+    assert.equal(
+      actions.some((action) => action.type === "cancelReminders"),
+      true,
+    );
+    const last = actions.at(-1).text;
+    assert.match(last, new RegExp(EVENT.vividDescription));
+    assert.match(last, /Кристине/);
+    assert.match(last, new RegExp(EVENT.kristinaContact));
+  });
+
+  it("runs the Не знаю branch after changing the answer from Нет", () => {
+    const store = createMemoryStore();
+    startPrivate(store);
+    rememberPoll({ store, pollId: "p1", chatId: 7, messageId: 10 });
+
+    planPollAnswer({ store, pollId: "p1", userId: 7, optionIds: [1] });
+    const actions = planPollAnswer({
+      store,
+      pollId: "p1",
+      userId: 7,
+      optionIds: [2],
+    });
+
+    assert.equal(store.getUser(7).latestVote, VOTE.UNKNOWN);
+    const last = actions.at(-1);
+    assert.match(last.text, /Получится ли прийти/);
+    assert.match(last.text, new RegExp(EVENT.vividDescription));
+    assert.equal(last.replyMarkup.inline_keyboard[0][0].callback_data, "maybe_yes");
+  });
+
+  it("ignores a previous Да confirmation after the vote changed to Нет", () => {
+    const store = createMemoryStore();
+    startPrivate(store);
+    rememberPoll({ store, pollId: "p1", chatId: 7, messageId: 10 });
+
+    planPollAnswer({ store, pollId: "p1", userId: 7, optionIds: [0] });
+    planPollAnswer({ store, pollId: "p1", userId: 7, optionIds: [1] });
+
+    const actions = planCallback({
+      store,
+      userId: 7,
+      chatId: 7,
+      data: "confirm_yes",
+    });
+
+    assert.equal(store.getUser(7).latestVote, VOTE.NO);
+    assert.equal(store.getUser(7).confirmed, false);
+    assert.equal(actions.length, 1);
+    assert.match(actions[0].text, /неактуален/);
+    assert.equal(
+      actions.some((action) => action.type === "scheduleReminders"),
+      false,
+    );
   });
 });
 

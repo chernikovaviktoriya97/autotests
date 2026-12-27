@@ -10,6 +10,7 @@ import {
   maybeKeyboard,
   recordedVoteText,
   retractedVoteText,
+  staleFollowUpText,
   welcomeText,
 } from "./messages.js";
 import { VOTE, voteFromOptionIds, voteLabel } from "./poll.js";
@@ -147,8 +148,23 @@ export function planPollAnswer({ store, pollId, userId, optionIds }) {
   return planVoteFollowUp({ store, userId, vote });
 }
 
+function isCurrentFollowUp(latestVote, data) {
+  if (data === "confirm_yes" || data === "confirm_no") {
+    return latestVote === VOTE.YES;
+  }
+  if (data === "maybe_yes" || data === "maybe_no") {
+    return latestVote === VOTE.UNKNOWN;
+  }
+  return false;
+}
+
 export function planCallback({ store, userId, chatId, data }) {
   store.upsertUser(userId, { privateChatId: chatId });
+  const latestVote = store.getUser(userId)?.latestVote;
+
+  if (!isCurrentFollowUp(latestVote, data)) {
+    return [sendMessage(chatId, staleFollowUpText())];
+  }
 
   if (data === "confirm_yes" || data === "maybe_yes") {
     store.upsertUser(userId, { confirmed: true, latestVote: VOTE.YES });

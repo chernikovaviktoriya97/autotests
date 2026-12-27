@@ -27,6 +27,10 @@ export function retractedVoteText() {
   return "Голос снят. Если захотите, проголосуйте ещё раз.";
 }
 
+export function staleFollowUpText() {
+  return "Этот ответ уже неактуален: учитывается последний выбор в голосовалке.";
+}
+
 export function confirmAttendanceText() {
   return "Вы точно придёте?";
 }
