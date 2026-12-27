@@ -366,6 +366,15 @@ describe("event setup", () => {
     assert.equal(store.getEventSetup().step, "date");
   });
 
+  it("starts the wizard from the exact phrase «новая встреча»", () => {
+    const store = createMemoryStore();
+    startPrivate(store);
+
+    const actions = privateText(store, "«новая встреча»");
+    assert.equal(actions[0].text, "Напишите дату встречи, например 15.01.2027.");
+    assert.equal(store.getEventSetup().step, "date");
+  });
+
   it("starts the same setup from /event", () => {
     const store = createMemoryStore();
     startPrivate(store);

@@ -4,8 +4,10 @@ export function isEventSetupCommand(text) {
   const normalized = text
     .trim()
     .toLowerCase()
+    .replace(/^[«»"'“”„‟]+|[«»"'“”„‟]+$/gu, "")
     .replace(/[.!?…]+$/u, "")
-    .replace(/\s+/g, " ");
+    .replace(/\s+/g, " ")
+    .trim();
   return (
     normalized === "новая встреча" ||
     normalized === "/event" ||

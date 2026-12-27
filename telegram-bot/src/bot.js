@@ -110,7 +110,7 @@ export function createBot({ api, store, config, now = () => new Date() }) {
         planPrivateText({
           store,
           chatId: chat.id,
-          chatType: chat.type,
+          chatType: chat.type || (Number(chat.id) > 0 ? "private" : chat.type),
           text,
           organizerChatId: config.organizerChatId,
         }),

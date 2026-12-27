@@ -73,4 +73,30 @@ describe("bot updates", () => {
     );
     bot.scheduler.stop();
   });
+
+  it("starts the event wizard for the exact phrase «новая встреча»", async () => {
+    const { api, bot, store } = createTestBot();
+
+    await bot.handleUpdate({
+      message: {
+        text: "/start",
+        chat: { id: 7, type: "private" },
+        from: { id: 7 },
+      },
+    });
+    api.sent.length = 0;
+
+    await bot.handleUpdate({
+      message: {
+        text: "«новая встреча»",
+        chat: { id: 7, type: "private" },
+        from: { id: 7 },
+      },
+    });
+
+    assert.equal(api.sent.length, 1);
+    assert.equal(api.sent[0].text, "Напишите дату встречи, например 15.01.2027.");
+    assert.equal(store.getEventSetup().step, "date");
+    bot.scheduler.stop();
+  });
 });
