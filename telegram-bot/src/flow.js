@@ -28,6 +28,7 @@ import {
   recordedVoteText,
   retractedVoteText,
   staleFollowUpText,
+  unknownPrivateText,
   vividDescriptionText,
   voteKeyboard,
   welcomeText,
@@ -322,11 +323,11 @@ export function planPrivateText({
   }
 
   if (!setupActive) {
-    return [];
+    return [sendMessage(chatId, unknownPrivateText())];
   }
 
   if (!isOrganizerChat({ chatId, userId, organizerChatId, store })) {
-    return [];
+    return [sendMessage(chatId, unknownPrivateText())];
   }
 
   return applySetupAnswer(store, chatId, text);

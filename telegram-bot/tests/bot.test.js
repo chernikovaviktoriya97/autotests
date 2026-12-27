@@ -77,6 +77,99 @@ describe("bot updates", () => {
     bot.scheduler.stop();
   });
 
+  it("replies to unrecognized private text and logs that the setup command did not match", async () => {
+    const { api, bot, store } = createTestBot();
+    const logs = [];
+    const originalError = console.error;
+    console.error = (...args) => {
+      logs.push(args.map(String).join(" "));
+    };
+
+    try {
+      await bot.handleUpdate({
+        message: {
+          text: "/start",
+          chat: { id: 7, type: "private" },
+          from: { id: 7 },
+        },
+      });
+      api.sent.length = 0;
+      logs.length = 0;
+
+      await bot.handleUpdate({
+        message: {
+          text: "просто текст",
+          chat: { id: 7, type: "private" },
+          from: { id: 7 },
+        },
+      });
+    } finally {
+      console.error = originalError;
+    }
+
+    assert.equal(api.sent.length, 1);
+    assert.equal(
+      api.sent[0].text,
+      "Я не поняла это сообщение. Чтобы задать встречу, напишите новая встреча.",
+    );
+    assert.equal(store.getEventSetup(), null);
+    assert.equal(
+      logs.some((line) => line.includes("Private text received. setupCommandMatched=false")),
+      true,
+    );
+    assert.equal(
+      logs.some((line) => line.includes("просто текст")),
+      false,
+    );
+    bot.scheduler.stop();
+  });
+
+  it("logs that the two-word Russian setup command matched", async () => {
+    const { api, bot, store } = createTestBot();
+    const logs = [];
+    const originalError = console.error;
+    console.error = (...args) => {
+      logs.push(args.map(String).join(" "));
+    };
+
+    try {
+      await bot.handleUpdate({
+        message: {
+          text: "/start",
+          chat: { id: 7, type: "private" },
+          from: { id: 7 },
+        },
+      });
+      api.sent.length = 0;
+      logs.length = 0;
+
+      await bot.handleUpdate({
+        message: {
+          text: "новая встреча",
+          chat: { id: 7, type: "private" },
+          from: { id: 7 },
+        },
+      });
+    } finally {
+      console.error = originalError;
+    }
+
+    assert.equal(api.sent[0].text, "Напишите дату встречи, например 15.01.2027.");
+    assert.equal(store.getEventSetup().step, "date");
+    assert.equal(
+      logs.some((line) =>
+        line.includes("Private text received. setupCommandMatched=true") &&
+        line.includes("wordCount=2"),
+      ),
+      true,
+    );
+    assert.equal(
+      logs.some((line) => line.includes("новая встреча")),
+      false,
+    );
+    bot.scheduler.stop();
+  });
+
   it("starts the event wizard when private text is новая встреча with a hidden character", async () => {
     const { api, bot, store } = createTestBot();
 

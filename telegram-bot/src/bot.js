@@ -1,4 +1,5 @@
 import { currentEvent } from "./event.js";
+import { isEventSetupCommand } from "./event-setup.js";
 import {
   planCallback,
   planPollAnswer,
@@ -20,6 +21,19 @@ function isBotCommand(text, command) {
 
 function privateChatType(chat) {
   return chat.type || (Number(chat.id) > 0 ? "private" : chat.type);
+}
+
+function logPrivateTextArrival(text, chatType) {
+  if (chatType !== "private") {
+    return;
+  }
+  const wordCount = String(text)
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  console.error(
+    `Private text received. setupCommandMatched=${isEventSetupCommand(text)} textLength=${String(text).length} wordCount=${wordCount}`,
+  );
 }
 
 export function createBot({ api, store, config, now = () => new Date() }) {
@@ -89,6 +103,8 @@ export function createBot({ api, store, config, now = () => new Date() }) {
       const chat = update.message.chat;
       const userId = update.message.from.id;
       const text = update.message.text.trim();
+      const chatType = privateChatType(chat);
+      logPrivateTextArrival(text, chatType);
 
       if (isBotCommand(text, "/start")) {
         await runActions(
@@ -96,7 +112,7 @@ export function createBot({ api, store, config, now = () => new Date() }) {
             store,
             userId,
             chatId: chat.id,
-            chatType: privateChatType(chat),
+            chatType,
             pollChatId: config.pollChatId,
             botUsername,
             organizerChatId: config.organizerChatId,
@@ -110,7 +126,7 @@ export function createBot({ api, store, config, now = () => new Date() }) {
           planSendPoll({
             store,
             chatId: chat.id,
-            chatType: privateChatType(chat),
+            chatType,
             pollChatId: config.pollChatId,
             botUsername,
           }),
@@ -122,7 +138,7 @@ export function createBot({ api, store, config, now = () => new Date() }) {
         planPrivateText({
           store,
           chatId: chat.id,
-          chatType: privateChatType(chat),
+          chatType,
           text,
           userId,
           organizerChatId: config.organizerChatId,

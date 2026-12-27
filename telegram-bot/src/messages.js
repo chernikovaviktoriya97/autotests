@@ -160,6 +160,10 @@ export function eventSetupForbiddenText() {
   return "Задать встречу может только организатор.";
 }
 
+export function unknownPrivateText() {
+  return "Я не поняла это сообщение. Чтобы задать встречу, напишите новая встреча.";
+}
+
 export function confirmKeyboard() {
   return {
     inline_keyboard: [

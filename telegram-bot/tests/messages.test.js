@@ -18,6 +18,7 @@ import {
   reminderText,
   retractedVoteText,
   staleFollowUpText,
+  unknownPrivateText,
   vividDescriptionText,
   welcomeText,
 } from "../src/messages.js";
@@ -53,6 +54,7 @@ function userFacingTexts() {
     eventSetupInvalidTimeText(),
     eventSetupSavedText(EVENT),
     eventSetupForbiddenText(),
+    unknownPrivateText(),
   ];
 }
 

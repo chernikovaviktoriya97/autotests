@@ -384,6 +384,18 @@ describe("event setup", () => {
     assert.equal(store.getEventSetup().step, "date");
   });
 
+  it("replies when private organizer text is not the two-word setup command", () => {
+    const store = createMemoryStore();
+    startPrivate(store);
+
+    const actions = privateText(store, "привет");
+    assert.equal(
+      actions[0].text,
+      "Я не поняла это сообщение. Чтобы задать встречу, напишите новая встреча.",
+    );
+    assert.equal(store.getEventSetup(), null);
+  });
+
   it("starts the same setup from /event", () => {
     const store = createMemoryStore();
     startPrivate(store);
