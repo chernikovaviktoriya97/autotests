@@ -67,5 +67,7 @@ describe("user-facing messages", () => {
     assert.match(declineFollowUpText(), /напишите @kris_d_moll/);
     assert.match(declinedAfterConfirmText(), /напишите @kris_d_moll/);
     assert.match(eventDetailsText(), /Напоминания придут в этот чат/);
+    assert.doesNotMatch(reminderText("Скоро встреча."), /НАЗВАНИЕ_СОБЫТИЯ|ДАТА_ВСТРЕЧИ|МЕСТО_ВСТРЕЧИ/);
+    assert.doesNotMatch(eventDetailsText(), /НАЗВАНИЕ_СОБЫТИЯ|ДАТА_ВСТРЕЧИ|МЕСТО_ВСТРЕЧИ/);
   });
 });

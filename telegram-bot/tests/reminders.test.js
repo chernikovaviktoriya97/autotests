@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildReminderPlan } from "../src/reminders.js";
+import { buildReminderPlan, createReminderScheduler } from "../src/reminders.js";
+import { createMemoryStore } from "../src/store.js";
 import { zonedLocalToDate } from "../src/timezone.js";
 
 describe("reminders", () => {
@@ -21,6 +22,7 @@ describe("reminders", () => {
     assert.match(plan[0].text, /Напоминание о встрече/);
     assert.match(plan[0].text, /Скоро встреча/);
     assert.doesNotMatch(plan[0].text, /Тестовое|после подтверждения/);
+    assert.doesNotMatch(plan[0].text, /НАЗВАНИЕ_СОБЫТИЯ|ДАТА_ВСТРЕЧИ|ВРЕМЯ_ВСТРЕЧИ|МЕСТО_ВСТРЕЧИ/);
   });
 
   it("schedules meeting reminders in Europe/Minsk", () => {
@@ -62,5 +64,49 @@ describe("reminders", () => {
     assert.match(plan[0].text, /20\.02\.2027/);
     assert.match(plan[0].text, /19:30/);
     assert.match(plan[0].text, /Кафе у парка/);
+    assert.doesNotMatch(plan[0].text, /НАЗВАНИЕ_СОБЫТИЯ/);
+  });
+
+  it("rebuilds a due reminder from the saved meeting instead of placeholder text", async () => {
+    const store = createMemoryStore();
+    store.saveEvent({
+      title: "НАЗВАНИЕ_СОБЫТИЯ",
+      date: "20.02.2027",
+      time: "19:30",
+      place: "Кафе у парка",
+      details: "Возьмите удобную обувь",
+      vividDescription: "Вечер с тёплым светом и музыкой",
+    });
+    store.setReminders([
+      {
+        id: "old-1",
+        userId: 7,
+        chatId: 7,
+        sendAt: "2020-01-01T00:00:00.000Z",
+        text: [
+          "Напоминание о встрече «НАЗВАНИЕ_СОБЫТИЯ».",
+          "Когда: ДАТА_ВСТРЕЧИ, ВРЕМЯ_ВСТРЕЧИ (по Минску).",
+          "Место: МЕСТО_ВСТРЕЧИ.",
+          "Скоро встреча.",
+        ].join("\n"),
+      },
+    ]);
+
+    const sent = [];
+    const scheduler = createReminderScheduler({
+      store,
+      sendMessage: async (_chatId, text) => {
+        sent.push(text);
+      },
+    });
+    scheduler.restore();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    scheduler.stop();
+
+    assert.equal(sent.length, 1);
+    assert.match(sent[0], /20\.02\.2027/);
+    assert.match(sent[0], /19:30/);
+    assert.match(sent[0], /Кафе у парка/);
+    assert.doesNotMatch(sent[0], /НАЗВАНИЕ_СОБЫТИЯ|ДАТА_ВСТРЕЧИ|МЕСТО_ВСТРЕЧИ/);
   });
 });

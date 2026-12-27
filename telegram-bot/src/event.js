@@ -24,3 +24,14 @@ export function currentEvent(store) {
     timezone: EVENT.timezone,
   };
 }
+
+export function hasSavedMeeting(event) {
+  return Boolean(
+    event?.date &&
+      event?.time &&
+      event?.place &&
+      event.date !== EVENT.date &&
+      event.time !== EVENT.time &&
+      event.place !== EVENT.place,
+  );
+}

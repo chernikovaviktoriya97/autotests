@@ -1,11 +1,16 @@
 const SETUP_STEPS = ["date", "time", "place", "details", "vividDescription"];
 
 export function isEventSetupCommand(text) {
-  const normalized = text.trim().toLowerCase();
+  const normalized = text
+    .trim()
+    .toLowerCase()
+    .replace(/[.!?…]+$/u, "")
+    .replace(/\s+/g, " ");
   return (
     normalized === "новая встреча" ||
     normalized === "/event" ||
-    normalized.startsWith("/event@")
+    normalized.startsWith("/event@") ||
+    normalized.startsWith("/event ")
   );
 }
 

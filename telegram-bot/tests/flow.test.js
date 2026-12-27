@@ -76,9 +76,9 @@ describe("private chat flow", () => {
     });
 
     assert.equal(store.getUser(7).confirmed, true);
-    assert.match(actions[0].text, new RegExp(EVENT.date));
-    assert.match(actions[0].text, new RegExp(EVENT.place));
-    assert.match(actions[0].text, /по Минску/);
+    assert.match(actions[0].text, /Детали встречи/);
+    assert.doesNotMatch(actions[0].text, new RegExp(EVENT.date));
+    assert.doesNotMatch(actions[0].text, /НАЗВАНИЕ_СОБЫТИЯ|ДАТА_ВСТРЕЧИ|МЕСТО_ВСТРЕЧИ/);
     assert.doesNotMatch(actions[0].text, /запущен/);
     assert.deepEqual(actions[1], {
       type: "scheduleReminders",
@@ -149,8 +149,7 @@ describe("private chat flow", () => {
     assert.equal(store.getUser(7).confirmed, true);
     assert.equal(actions.length, 2);
     assert.match(actions[0].text, /Детали встречи/);
-    assert.match(actions[0].text, new RegExp(EVENT.date));
-    assert.match(actions[0].text, new RegExp(EVENT.place));
+    assert.doesNotMatch(actions[0].text, /НАЗВАНИЕ_СОБЫТИЯ|ДАТА_ВСТРЕЧИ|МЕСТО_ВСТРЕЧИ/);
     assert.doesNotMatch(actions[0].text, /Вы точно придёте/);
     assert.equal(
       actions.some((action) => action.text === "Вы точно придёте?"),
@@ -356,6 +355,15 @@ describe("event setup", () => {
     assert.equal(store.getEvent().vividDescription, "Вечер с тёплым светом и музыкой");
     assert.equal(store.getEvent().eventDatetime, "2027-02-20T19:30:00");
     assert.equal(store.getEventSetup(), null);
+  });
+
+  it("starts the wizard from «Новая встреча.» with punctuation", () => {
+    const store = createMemoryStore();
+    startPrivate(store);
+
+    const actions = privateText(store, "Новая встреча.");
+    assert.equal(actions[0].text, "Напишите дату встречи, например 15.01.2027.");
+    assert.equal(store.getEventSetup().step, "date");
   });
 
   it("starts the same setup from /event", () => {

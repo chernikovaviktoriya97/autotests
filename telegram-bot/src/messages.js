@@ -1,4 +1,4 @@
-import { EVENT } from "./event.js";
+import { EVENT, hasSavedMeeting } from "./event.js";
 
 function meeting(event = EVENT) {
   return event || EVENT;
@@ -89,21 +89,40 @@ export function declinedAfterConfirmText(event = EVENT) {
 
 export function eventDetailsText(event = EVENT) {
   const current = meeting(event);
-  return [
-    `Детали встречи «${current.title}»:`,
-    `Дата: ${current.date}`,
-    `Время: ${current.time} (по Минску)`,
-    `Место: ${current.place}`,
-    `Детали: ${current.details}`,
-    "",
-    "Напоминания придут в этот чат.",
-  ].join("\n");
+  const heading =
+    current.title && current.title !== EVENT.title
+      ? `Детали встречи «${current.title}»:`
+      : "Детали встречи:";
+  const lines = [heading];
+
+  if (hasSavedMeeting(current)) {
+    lines.push(
+      `Дата: ${current.date}`,
+      `Время: ${current.time} (по Минску)`,
+      `Место: ${current.place}`,
+    );
+    if (current.details && current.details !== EVENT.details) {
+      lines.push(`Детали: ${current.details}`);
+    }
+  }
+
+  lines.push("", "Напоминания придут в этот чат.");
+  return lines.join("\n");
 }
 
 export function reminderText(whenLabel, event = EVENT) {
   const current = meeting(event);
+  if (!hasSavedMeeting(current)) {
+    return ["Напоминание о встрече.", whenLabel].join("\n");
+  }
+
+  const heading =
+    current.title && current.title !== EVENT.title
+      ? `Напоминание о встрече «${current.title}».`
+      : "Напоминание о встрече.";
+
   return [
-    `Напоминание о встрече «${current.title}».`,
+    heading,
     `Когда: ${current.date}, ${current.time} (по Минску).`,
     `Место: ${current.place}.`,
     whenLabel,
