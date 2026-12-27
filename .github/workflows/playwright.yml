@@ -15,6 +15,9 @@ jobs:
       has_tests: ${{ steps.detect-tests.outputs.has_tests }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # gitleaks scans commit ranges on pull requests and needs parent history.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 20
