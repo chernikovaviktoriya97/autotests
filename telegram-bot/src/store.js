@@ -39,6 +39,9 @@ export function createMemoryStore(initial = emptyState()) {
     getPoll(pollId) {
       return state.polls[pollId] || null;
     },
+    listPolls() {
+      return Object.values(state.polls);
+    },
     setReminders(reminders) {
       state.reminders = reminders;
     },

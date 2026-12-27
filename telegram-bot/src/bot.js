@@ -1,4 +1,5 @@
 import { planCallback, planPollAnswer, planSendPoll, planStart, rememberPoll } from "./flow.js";
+import { voteKeyboard } from "./messages.js";
 import { buildReminderPlan, createReminderScheduler } from "./reminders.js";
 
 export function createBot({ api, store, config, now = () => new Date() }) {
@@ -15,7 +16,12 @@ export function createBot({ api, store, config, now = () => new Date() }) {
       if (action.type === "sendMessage") {
         await api.sendMessage(action.chatId, action.text, action.replyMarkup);
       } else if (action.type === "sendPoll") {
-        const message = await api.sendPoll(action.chatId, action.question, action.options);
+        const message = await api.sendPoll(
+          action.chatId,
+          action.question,
+          action.options,
+          action.replyMarkup,
+        );
         rememberPoll({
           store,
           pollId: message.poll.id,
@@ -38,6 +44,20 @@ export function createBot({ api, store, config, now = () => new Date() }) {
         });
       } else if (action.type === "cancelReminders") {
         scheduler.cancelForUser(action.userId);
+      }
+    }
+  }
+
+  async function attachVoteButtonsToPrivatePolls() {
+    const markup = voteKeyboard();
+    for (const poll of store.listPolls()) {
+      if (!poll?.chatId || !poll?.messageId || Number(poll.chatId) < 0) {
+        continue;
+      }
+      try {
+        await api.editMessageReplyMarkup(poll.chatId, poll.messageId, markup);
+      } catch (error) {
+        console.error("Could not attach vote buttons:", error.message);
       }
     }
   }
@@ -112,6 +132,7 @@ export function createBot({ api, store, config, now = () => new Date() }) {
       const me = await api.getMe();
       botUsername = me.username || "";
       scheduler.restore();
+      await attachVoteButtonsToPrivatePolls();
     },
     handleUpdate,
     async pollOnce() {

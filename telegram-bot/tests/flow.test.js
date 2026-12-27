@@ -32,6 +32,10 @@ describe("private chat flow", () => {
     assert.equal(actions[1].type, "sendPoll");
     assert.equal(actions[1].chatId, 7);
     assert.deepEqual(actions[1].options, ["Да", "Нет", "Не знаю"]);
+    assert.deepEqual(
+      actions[1].replyMarkup.inline_keyboard[0].map((button) => button.callback_data),
+      ["vote_yes", "vote_no", "vote_unknown"],
+    );
     assert.equal(store.getUser(7).privateChatId, 7);
   });
 
@@ -166,6 +170,26 @@ describe("revote", () => {
     assert.match(last.text, /Получится ли прийти/);
     assert.match(last.text, new RegExp(EVENT.vividDescription));
     assert.equal(last.replyMarkup.inline_keyboard[0][0].callback_data, "maybe_yes");
+  });
+
+  it("runs the existing Нет branch when the vote button changes Да to Нет", () => {
+    const store = createMemoryStore();
+    startPrivate(store);
+    rememberPoll({ store, pollId: "p1", chatId: 7, messageId: 10 });
+    planPollAnswer({ store, pollId: "p1", userId: 7, optionIds: [0] });
+
+    const actions = planCallback({
+      store,
+      userId: 7,
+      chatId: 7,
+      data: "vote_no",
+    });
+
+    assert.equal(store.getUser(7).latestVote, VOTE.NO);
+    assert.equal(store.getUser(7).confirmed, false);
+    const last = actions.at(-1).text;
+    assert.match(last, new RegExp(EVENT.vividDescription));
+    assert.match(last, /Кристине/);
   });
 
   it("ignores a previous Да confirmation after the vote changed to Нет", () => {

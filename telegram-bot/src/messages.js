@@ -4,8 +4,21 @@ export function welcomeText() {
   return [
     "Здравствуйте! Это тестовый бот для встречи.",
     "Сейчас пришлю открытую голосовалку: Да / Нет / Не знаю.",
-    "Ответ можно изменить — учитывается последний выбор.",
+    "Если голосовалка не даёт сменить ответ, нажмите Да / Нет / Не знаю под ней.",
+    "Учитывается последний выбор.",
   ].join("\n");
+}
+
+export function voteKeyboard() {
+  return {
+    inline_keyboard: [
+      [
+        { text: "Да", callback_data: "vote_yes" },
+        { text: "Нет", callback_data: "vote_no" },
+        { text: "Не знаю", callback_data: "vote_unknown" },
+      ],
+    ],
+  };
 }
 
 export function groupWelcomeText(botUsername) {

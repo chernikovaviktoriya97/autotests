@@ -11,6 +11,7 @@ import {
   recordedVoteText,
   retractedVoteText,
   staleFollowUpText,
+  voteKeyboard,
   welcomeText,
 } from "./messages.js";
 import { VOTE, voteFromOptionIds, voteLabel } from "./poll.js";
@@ -44,6 +45,7 @@ export function planStart({ store, userId, chatId, chatType, pollChatId, botUser
       chatId,
       question: POLL_QUESTION,
       options: POLL_OPTIONS,
+      replyMarkup: voteKeyboard(),
     });
     return actions;
   }
@@ -90,6 +92,7 @@ export function planSendPoll({ store, chatId, chatType, pollChatId, botUsername 
       chatId: target.chatId,
       question: POLL_QUESTION,
       options: POLL_OPTIONS,
+      replyMarkup: target.mode === "private" ? voteKeyboard() : undefined,
     },
   ];
 
@@ -158,8 +161,19 @@ function isCurrentFollowUp(latestVote, data) {
   return false;
 }
 
+const VOTE_CALLBACKS = {
+  vote_yes: VOTE.YES,
+  vote_no: VOTE.NO,
+  vote_unknown: VOTE.UNKNOWN,
+};
+
 export function planCallback({ store, userId, chatId, data }) {
   store.upsertUser(userId, { privateChatId: chatId });
+
+  if (VOTE_CALLBACKS[data]) {
+    return planVoteFollowUp({ store, userId, vote: VOTE_CALLBACKS[data] });
+  }
+
   const latestVote = store.getUser(userId)?.latestVote;
 
   if (!isCurrentFollowUp(latestVote, data)) {

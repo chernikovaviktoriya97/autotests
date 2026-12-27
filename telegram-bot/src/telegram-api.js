@@ -35,13 +35,25 @@ export function createTelegramApi({ token, fetchImpl = fetch }) {
       }
       return call("sendMessage", body);
     },
-    sendPoll(chatId, question, options) {
-      return call("sendPoll", {
+    sendPoll(chatId, question, options, replyMarkup) {
+      const body = {
         chat_id: chatId,
         question,
         options,
         is_anonymous: false,
         allows_multiple_answers: false,
+        allows_revoting: true,
+      };
+      if (replyMarkup) {
+        body.reply_markup = replyMarkup;
+      }
+      return call("sendPoll", body);
+    },
+    editMessageReplyMarkup(chatId, messageId, replyMarkup) {
+      return call("editMessageReplyMarkup", {
+        chat_id: chatId,
+        message_id: messageId,
+        reply_markup: replyMarkup,
       });
     },
     answerCallbackQuery(callbackQueryId) {
