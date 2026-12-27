@@ -60,14 +60,14 @@ export function declineFollowUpText() {
   return [
     EVENT.vividDescription,
     "",
-    `Если планы изменятся, напишите Кристине: ${EVENT.kristinaContact}.`,
+    `Если планы изменятся, напишите ${EVENT.kristinaContact}.`,
   ].join("\n");
 }
 
 export function declinedAfterConfirmText() {
   return [
     "Поняла, что вас не будет.",
-    `Если планы изменятся, напишите Кристине: ${EVENT.kristinaContact}.`,
+    `Если планы изменятся, напишите ${EVENT.kristinaContact}.`,
   ].join("\n");
 }
 

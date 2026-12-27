@@ -97,7 +97,7 @@ describe("private chat flow", () => {
 
     const last = actions.at(-1).text;
     assert.match(last, new RegExp(EVENT.vividDescription));
-    assert.match(last, /Кристине/);
+    assert.match(last, /напишите @kris_d_moll/);
     assert.match(last, new RegExp(EVENT.kristinaContact));
     assert.equal(
       actions.some((action) => action.type === "scheduleReminders"),
@@ -148,7 +148,7 @@ describe("revote", () => {
     );
     const last = actions.at(-1).text;
     assert.match(last, new RegExp(EVENT.vividDescription));
-    assert.match(last, /Кристине/);
+    assert.match(last, /напишите @kris_d_moll/);
     assert.match(last, new RegExp(EVENT.kristinaContact));
   });
 
@@ -189,7 +189,7 @@ describe("revote", () => {
     assert.equal(store.getUser(7).confirmed, false);
     const last = actions.at(-1).text;
     assert.match(last, new RegExp(EVENT.vividDescription));
-    assert.match(last, /Кристине/);
+    assert.match(last, /напишите @kris_d_moll/);
   });
 
   it("ignores a previous Да confirmation after the vote changed to Нет", () => {

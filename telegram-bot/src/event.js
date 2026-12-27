@@ -10,7 +10,7 @@ export const EVENT = {
   details: "ДЕТАЛИ_ВСТРЕЧИ",
   vividDescription:
     "ЯРКОЕ_ОПИСАНИЕ_СОБЫТИЯ: замените этот текст на живое описание встречи.",
-  kristinaContact: "КОНТАКТ_КРИСТИНЫ",
+  kristinaContact: "@kris_d_moll",
   timezone: "Europe/Minsk",
 };
 
