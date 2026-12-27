@@ -8,6 +8,8 @@ import {
   groupWelcomeText,
   maybeComeText,
   maybeKeyboard,
+  pollUnavailableText,
+  privateChatReadyText,
   recordedVoteText,
   retractedVoteText,
   staleFollowUpText,
@@ -54,10 +56,7 @@ export function planStart({ store, userId, chatId, chatType, pollChatId, botUser
   actions.push(
     sendMessage(
       chatId,
-      [
-        "Здравствуйте! Личный чат с ботом открыт.",
-        "Голосовалка будет в группе. После ответа вернитесь сюда, если бот ещё не написал.",
-      ].join("\n"),
+      privateChatReadyText(),
     ),
   );
 
@@ -82,7 +81,7 @@ export function planSendPoll({ store, chatId, chatType, pollChatId, botUsername 
     return [
       sendMessage(
         chatId,
-        "Для групповой отправки задайте POLL_CHAT_ID. Для личного теста оставьте его пустым и напишите боту в личку.",
+        pollUnavailableText(),
       ),
     ];
   }

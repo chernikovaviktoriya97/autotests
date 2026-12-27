@@ -2,9 +2,9 @@ import { EVENT } from "./event.js";
 
 export function welcomeText() {
   return [
-    "Здравствуйте! Это тестовый бот для встречи.",
-    "Сейчас пришлю открытую голосовалку: Да / Нет / Не знаю.",
-    "Если голосовалка не даёт сменить ответ, нажмите Да / Нет / Не знаю под ней.",
+    "Здравствуйте!",
+    "Сейчас пришлю голосовалку: Да / Нет / Не знаю.",
+    "Если захотите сменить ответ, нажмите Да / Нет / Не знаю под ней.",
     "Учитывается последний выбор.",
   ].join("\n");
 }
@@ -21,6 +21,17 @@ export function voteKeyboard() {
   };
 }
 
+export function privateChatReadyText() {
+  return [
+    "Здравствуйте!",
+    "Голосовалка будет в группе. После ответа я напишу вам сюда.",
+  ].join("\n");
+}
+
+export function pollUnavailableText() {
+  return "Сейчас не получилось отправить голосовалку. Напишите организатору, пожалуйста.";
+}
+
 export function groupWelcomeText(botUsername) {
   const link = botUsername
     ? `https://t.me/${botUsername}?start=from_group`
@@ -33,7 +44,7 @@ export function groupWelcomeText(botUsername) {
 }
 
 export function recordedVoteText(label) {
-  return `Записала ваш ответ: ${label}.`;
+  return `Ваш ответ: ${label}.`;
 }
 
 export function retractedVoteText() {
@@ -75,25 +86,18 @@ export function eventDetailsText() {
   return [
     `Детали встречи «${EVENT.title}»:`,
     `Дата: ${EVENT.date}`,
-    `Время: ${EVENT.time} (${EVENT.timezone})`,
+    `Время: ${EVENT.time} (по Минску)`,
     `Место: ${EVENT.place}`,
     `Детали: ${EVENT.details}`,
     "",
-    "Напоминания придут в этот чат. Бот должен быть запущен в нужное время.",
+    "Напоминания придут в этот чат.",
   ].join("\n");
 }
 
-export function reminderText(kind, whenLabel) {
-  if (kind === "test") {
-    return [
-      `Тестовое напоминание (${whenLabel}).`,
-      `Встреча «${EVENT.title}»: ${EVENT.date}, ${EVENT.time}, ${EVENT.place}.`,
-    ].join("\n");
-  }
-
+export function reminderText(whenLabel) {
   return [
     `Напоминание о встрече «${EVENT.title}».`,
-    `Когда: ${EVENT.date}, ${EVENT.time} (${EVENT.timezone}).`,
+    `Когда: ${EVENT.date}, ${EVENT.time} (по Минску).`,
     `Место: ${EVENT.place}.`,
     whenLabel,
   ].join("\n");

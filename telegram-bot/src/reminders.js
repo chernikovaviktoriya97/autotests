@@ -1,5 +1,5 @@
 import { reminderText } from "./messages.js";
-import { formatInZone, zonedLocalToDate } from "./timezone.js";
+import { zonedLocalToDate } from "./timezone.js";
 
 export function buildReminderPlan({
   reminderMode,
@@ -12,7 +12,7 @@ export function buildReminderPlan({
   if (reminderMode === "test") {
     return testDelaysSeconds.map((delaySeconds) => ({
       sendAt: new Date(now.getTime() + delaySeconds * 1000),
-      text: reminderText("test", `через ${delaySeconds} с после подтверждения`),
+      text: reminderText("Скоро встреча."),
     }));
   }
 
@@ -23,10 +23,7 @@ export function buildReminderPlan({
       const sendAt = new Date(eventAt.getTime() - offsetMinutes * 60 * 1000);
       return {
         sendAt,
-        text: reminderText(
-          "schedule",
-          `До встречи около ${offsetMinutes} мин. Сейчас ${formatInZone(now, timezone)}.`,
-        ),
+        text: reminderText(`До встречи около ${offsetMinutes} мин.`),
       };
     })
     .filter((item) => item.sendAt.getTime() > now.getTime());

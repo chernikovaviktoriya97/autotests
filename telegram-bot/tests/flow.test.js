@@ -29,6 +29,7 @@ describe("private chat flow", () => {
 
     assert.equal(actions[0].type, "sendMessage");
     assert.equal(actions[0].chatId, 7);
+    assert.doesNotMatch(actions[0].text, /тестовый|токен|сервер|перезапуск/i);
     assert.equal(actions[1].type, "sendPoll");
     assert.equal(actions[1].chatId, 7);
     assert.deepEqual(actions[1].options, ["Да", "Нет", "Не знаю"]);
@@ -54,7 +55,7 @@ describe("private chat flow", () => {
 
     assert.equal(store.getUser(7).latestVote, VOTE.YES);
     assert.equal(store.getUser(7).confirmed, false);
-    assert.match(actions[0].text, /Записала ваш ответ: Да/);
+    assert.match(actions[0].text, /Ваш ответ: Да/);
     assert.equal(actions.at(-1).text, "Вы точно придёте?");
     assert.equal(actions.at(-1).replyMarkup.inline_keyboard[0][0].callback_data, "confirm_yes");
   });
@@ -75,7 +76,8 @@ describe("private chat flow", () => {
     assert.equal(store.getUser(7).confirmed, true);
     assert.match(actions[0].text, new RegExp(EVENT.date));
     assert.match(actions[0].text, new RegExp(EVENT.place));
-    assert.match(actions[0].text, /Europe\/Minsk/);
+    assert.match(actions[0].text, /по Минску/);
+    assert.doesNotMatch(actions[0].text, /запущен/);
     assert.deepEqual(actions[1], {
       type: "scheduleReminders",
       userId: 7,
@@ -143,7 +145,7 @@ describe("private chat flow", () => {
 
     assert.equal(store.getUser(7).latestVote, VOTE.YES);
     assert.equal(store.getUser(7).confirmed, false);
-    assert.match(actions[0].text, /Записала ваш ответ: Да/);
+    assert.match(actions[0].text, /Ваш ответ: Да/);
     assert.equal(actions.at(-1).text, "Вы точно придёте?");
     assert.equal(actions.at(-1).replyMarkup.inline_keyboard[0][0].callback_data, "confirm_yes");
   });

@@ -18,7 +18,9 @@ describe("reminders", () => {
     assert.equal(plan.length, 2);
     assert.equal(plan[0].sendAt.toISOString(), "2026-12-27T12:00:20.000Z");
     assert.equal(plan[1].sendAt.toISOString(), "2026-12-27T12:00:40.000Z");
-    assert.match(plan[0].text, /Тестовое напоминание/);
+    assert.match(plan[0].text, /Напоминание о встрече/);
+    assert.match(plan[0].text, /Скоро встреча/);
+    assert.doesNotMatch(plan[0].text, /Тестовое|после подтверждения/);
   });
 
   it("schedules meeting reminders in Europe/Minsk", () => {
