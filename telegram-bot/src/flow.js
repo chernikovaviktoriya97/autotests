@@ -208,7 +208,11 @@ export function planCallback({ store, userId, chatId, data }) {
   }
 
   if (data === "maybe_yes") {
-    return planVoteFollowUp({ store, userId, vote: VOTE.YES });
+    store.upsertUser(userId, { confirmed: true, latestVote: VOTE.YES });
+    return [
+      sendMessage(chatId, eventDetailsText(currentEvent(store))),
+      { type: "scheduleReminders", userId, chatId },
+    ];
   }
 
   if (data === "maybe_no") {

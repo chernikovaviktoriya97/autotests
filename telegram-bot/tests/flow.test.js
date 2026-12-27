@@ -132,7 +132,7 @@ describe("private chat flow", () => {
     assert.equal(actions.at(-1).replyMarkup.inline_keyboard[0][1].callback_data, "maybe_no");
   });
 
-  it("continues the existing Да path after Не знаю and Да", () => {
+  it("sends meeting details and schedules reminders after Не знаю and Да", () => {
     const store = createMemoryStore();
     startPrivate(store);
     rememberPoll({ store, pollId: "p1", chatId: 7, messageId: 10 });
@@ -146,10 +146,21 @@ describe("private chat flow", () => {
     });
 
     assert.equal(store.getUser(7).latestVote, VOTE.YES);
-    assert.equal(store.getUser(7).confirmed, false);
-    assert.match(actions[0].text, /Ваш ответ: Да/);
-    assert.equal(actions.at(-1).text, "Вы точно придёте?");
-    assert.equal(actions.at(-1).replyMarkup.inline_keyboard[0][0].callback_data, "confirm_yes");
+    assert.equal(store.getUser(7).confirmed, true);
+    assert.equal(actions.length, 2);
+    assert.match(actions[0].text, /Детали встречи/);
+    assert.match(actions[0].text, new RegExp(EVENT.date));
+    assert.match(actions[0].text, new RegExp(EVENT.place));
+    assert.doesNotMatch(actions[0].text, /Вы точно придёте/);
+    assert.equal(
+      actions.some((action) => action.text === "Вы точно придёте?"),
+      false,
+    );
+    assert.deepEqual(actions[1], {
+      type: "scheduleReminders",
+      userId: 7,
+      chatId: 7,
+    });
   });
 
   it("continues the existing Нет path after Не знаю and Нет", () => {
