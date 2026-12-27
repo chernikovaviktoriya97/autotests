@@ -27,3 +27,8 @@ discover-*-output.json
 scripts/debug-*.mjs
 scripts/discover-*.mjs
 scripts/scratch-*.mjs
+
+# Telegram poll bot local runtime
+telegram-bot/node_modules/
+telegram-bot/.env
+telegram-bot/data/

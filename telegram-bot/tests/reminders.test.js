@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { buildReminderPlan } from "../src/reminders.js";
+import { zonedLocalToDate } from "../src/timezone.js";
+
+describe("reminders", () => {
+  it("builds short configurable test reminders from confirmation time", () => {
+    const now = new Date("2026-12-27T12:00:00.000Z");
+    const plan = buildReminderPlan({
+      reminderMode: "test",
+      eventDatetime: "2027-01-15T18:00:00",
+      timezone: "Europe/Minsk",
+      testDelaysSeconds: [20, 40],
+      scheduleOffsetsMinutes: [1440, 120],
+      now,
+    });
+
+    assert.equal(plan.length, 2);
+    assert.equal(plan[0].sendAt.toISOString(), "2026-12-27T12:00:20.000Z");
+    assert.equal(plan[1].sendAt.toISOString(), "2026-12-27T12:00:40.000Z");
+    assert.match(plan[0].text, /Тестовое напоминание/);
+  });
+
+  it("schedules meeting reminders in Europe/Minsk", () => {
+    const eventAt = zonedLocalToDate("2027-01-15T18:00:00", "Europe/Minsk");
+    assert.equal(eventAt.toISOString(), "2027-01-15T15:00:00.000Z");
+
+    const now = new Date("2027-01-14T10:00:00.000Z");
+    const plan = buildReminderPlan({
+      reminderMode: "schedule",
+      eventDatetime: "2027-01-15T18:00:00",
+      timezone: "Europe/Minsk",
+      testDelaysSeconds: [20, 40],
+      scheduleOffsetsMinutes: [1440, 120],
+      now,
+    });
+
+    assert.equal(plan.length, 2);
+    assert.equal(plan[0].sendAt.toISOString(), "2027-01-14T15:00:00.000Z");
+    assert.equal(plan[1].sendAt.toISOString(), "2027-01-15T13:00:00.000Z");
+  });
+});

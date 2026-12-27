@@ -1,0 +1,127 @@
+import { planCallback, planPollAnswer, planSendPoll, planStart, rememberPoll } from "./flow.js";
+import { buildReminderPlan, createReminderScheduler } from "./reminders.js";
+
+export function createBot({ api, store, config, now = () => new Date() }) {
+  let botUsername = "";
+
+  const scheduler = createReminderScheduler({
+    store,
+    sendMessage: (chatId, text) => api.sendMessage(chatId, text),
+    now,
+  });
+
+  async function runActions(actions) {
+    for (const action of actions) {
+      if (action.type === "sendMessage") {
+        await api.sendMessage(action.chatId, action.text, action.replyMarkup);
+      } else if (action.type === "sendPoll") {
+        const message = await api.sendPoll(action.chatId, action.question, action.options);
+        rememberPoll({
+          store,
+          pollId: message.poll.id,
+          chatId: action.chatId,
+          messageId: message.message_id,
+        });
+      } else if (action.type === "scheduleReminders") {
+        const plan = buildReminderPlan({
+          reminderMode: config.reminderMode,
+          eventDatetime: config.eventDatetime,
+          timezone: config.timezone,
+          testDelaysSeconds: config.testDelaysSeconds,
+          scheduleOffsetsMinutes: config.scheduleOffsetsMinutes,
+          now: now(),
+        });
+        scheduler.scheduleForUser({
+          userId: action.userId,
+          chatId: action.chatId,
+          plan,
+        });
+      } else if (action.type === "cancelReminders") {
+        scheduler.cancelForUser(action.userId);
+      }
+    }
+  }
+
+  async function handleUpdate(update) {
+    if (update.message?.text) {
+      const chat = update.message.chat;
+      const userId = update.message.from.id;
+      const text = update.message.text.trim();
+
+      if (text === "/start" || text.startsWith("/start ")) {
+        await runActions(
+          planStart({
+            store,
+            userId,
+            chatId: chat.id,
+            chatType: chat.type,
+            pollChatId: config.pollChatId,
+            botUsername,
+          }),
+        );
+        return;
+      }
+
+      if (text === "/poll" || text.startsWith("/poll ")) {
+        await runActions(
+          planSendPoll({
+            store,
+            chatId: chat.id,
+            chatType: chat.type,
+            pollChatId: config.pollChatId,
+            botUsername,
+          }),
+        );
+      }
+      return;
+    }
+
+    if (update.poll_answer) {
+      const userId = update.poll_answer.user?.id;
+      if (!userId) {
+        return;
+      }
+      await runActions(
+        planPollAnswer({
+          store,
+          pollId: update.poll_answer.poll_id,
+          userId,
+          optionIds: update.poll_answer.option_ids,
+        }),
+      );
+      return;
+    }
+
+    if (update.callback_query) {
+      const query = update.callback_query;
+      await api.answerCallbackQuery(query.id);
+      await runActions(
+        planCallback({
+          store,
+          userId: query.from.id,
+          chatId: query.message.chat.id,
+          data: query.data,
+        }),
+      );
+    }
+  }
+
+  return {
+    scheduler,
+    async start() {
+      const me = await api.getMe();
+      botUsername = me.username || "";
+      scheduler.restore();
+    },
+    handleUpdate,
+    async pollOnce() {
+      const updates = await api.getUpdates({
+        offset: store.getUpdateOffset() || undefined,
+      });
+      for (const update of updates) {
+        await handleUpdate(update);
+        store.setUpdateOffset(update.update_id + 1);
+      }
+    },
+  };
+}

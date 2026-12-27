@@ -1,0 +1,14 @@
+{
+  "name": "victoria-telegram-poll-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Telegram poll bot for Victoria Chernikova: private-chat test first, group switch later.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
