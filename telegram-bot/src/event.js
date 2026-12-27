@@ -15,3 +15,12 @@ export const EVENT = {
 
 export const POLL_QUESTION = "Вы придёте?";
 export const POLL_OPTIONS = ["Да", "Нет", "Не знаю"];
+
+export function currentEvent(store) {
+  return {
+    ...EVENT,
+    ...(store.getEvent() || {}),
+    kristinaContact: EVENT.kristinaContact,
+    timezone: EVENT.timezone,
+  };
+}

@@ -1,4 +1,12 @@
-import { planCallback, planPollAnswer, planSendPoll, planStart, rememberPoll } from "./flow.js";
+import { currentEvent } from "./event.js";
+import {
+  planCallback,
+  planPollAnswer,
+  planPrivateText,
+  planSendPoll,
+  planStart,
+  rememberPoll,
+} from "./flow.js";
 import { voteKeyboard } from "./messages.js";
 import { buildReminderPlan, createReminderScheduler } from "./reminders.js";
 
@@ -29,12 +37,14 @@ export function createBot({ api, store, config, now = () => new Date() }) {
           messageId: message.message_id,
         });
       } else if (action.type === "scheduleReminders") {
+        const event = currentEvent(store);
         const plan = buildReminderPlan({
           reminderMode: config.reminderMode,
-          eventDatetime: config.eventDatetime,
+          eventDatetime: event.eventDatetime || config.eventDatetime,
           timezone: config.timezone,
           testDelaysSeconds: config.testDelaysSeconds,
           scheduleOffsetsMinutes: config.scheduleOffsetsMinutes,
+          event,
           now: now(),
         });
         scheduler.scheduleForUser({
@@ -77,6 +87,7 @@ export function createBot({ api, store, config, now = () => new Date() }) {
             chatType: chat.type,
             pollChatId: config.pollChatId,
             botUsername,
+            organizerChatId: config.organizerChatId,
           }),
         );
         return;
@@ -92,7 +103,18 @@ export function createBot({ api, store, config, now = () => new Date() }) {
             botUsername,
           }),
         );
+        return;
       }
+
+      await runActions(
+        planPrivateText({
+          store,
+          chatId: chat.id,
+          chatType: chat.type,
+          text,
+          organizerChatId: config.organizerChatId,
+        }),
+      );
       return;
     }
 

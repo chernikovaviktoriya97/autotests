@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { EVENT } from "../src/event.js";
+import { EVENT, currentEvent } from "../src/event.js";
 import {
   planCallback,
   planPollAnswer,
+  planPrivateText,
   planSendPoll,
   planStart,
   rememberPoll,
 } from "../src/flow.js";
+import { buildReminderPlan } from "../src/reminders.js";
 import { VOTE } from "../src/poll.js";
 import { createMemoryStore } from "../src/store.js";
 
@@ -293,6 +295,167 @@ describe("revote", () => {
     assert.equal(
       actions.some((action) => action.type === "scheduleReminders"),
       false,
+    );
+  });
+});
+
+function privateText(store, text, chatId = 7, organizerChatId = "") {
+  return planPrivateText({
+    store,
+    chatId,
+    chatType: "private",
+    text,
+    organizerChatId,
+  });
+}
+
+function saveMeeting(store, answers) {
+  privateText(store, "новая встреча");
+  for (const answer of answers) {
+    privateText(store, answer);
+  }
+}
+
+describe("event setup", () => {
+  it("asks for date, time, place, details, and the vivid description one by one", () => {
+    const store = createMemoryStore();
+    startPrivate(store);
+
+    const started = privateText(store, "новая встреча");
+    assert.equal(started[0].text, "Напишите дату встречи, например 15.01.2027.");
+    assert.doesNotMatch(started[0].text, /тестов|токен|сервер|перезапуск/i);
+
+    assert.equal(
+      privateText(store, "20.02.2027")[0].text,
+      "Напишите время встречи по Минску, например 18:00.",
+    );
+    assert.equal(privateText(store, "19:30")[0].text, "Напишите место встречи.");
+    assert.equal(privateText(store, "Кафе у парка")[0].text, "Напишите детали встречи.");
+    assert.equal(
+      privateText(store, "Возьмите удобную обувь")[0].text,
+      "Напишите яркое описание встречи.",
+    );
+
+    const saved = privateText(store, "Вечер с тёплым светом и музыкой");
+    assert.match(saved[0].text, /Встреча сохранена/);
+    assert.match(saved[0].text, /20\.02\.2027/);
+    assert.match(saved[0].text, /19:30/);
+    assert.match(saved[0].text, /Кафе у парка/);
+    assert.match(saved[0].text, /Возьмите удобную обувь/);
+    assert.equal(store.getEvent().vividDescription, "Вечер с тёплым светом и музыкой");
+    assert.equal(store.getEvent().eventDatetime, "2027-02-20T19:30:00");
+    assert.equal(store.getEventSetup(), null);
+  });
+
+  it("starts the same setup from /event", () => {
+    const store = createMemoryStore();
+    startPrivate(store);
+
+    const actions = privateText(store, "/event");
+    assert.equal(actions[0].text, "Напишите дату встречи, например 15.01.2027.");
+    assert.equal(store.getEventSetup().step, "date");
+  });
+
+  it("asks again when the date or time cannot be read", () => {
+    const store = createMemoryStore();
+    startPrivate(store);
+    privateText(store, "новая встреча");
+
+    assert.equal(
+      privateText(store, "завтра")[0].text,
+      "Не получилось прочитать дату. Напишите её так: 15.01.2027.",
+    );
+    privateText(store, "20.02.2027");
+    assert.equal(
+      privateText(store, "вечером")[0].text,
+      "Не получилось прочитать время. Напишите его так: 18:00.",
+    );
+    assert.equal(store.getEventSetup().step, "time");
+  });
+
+  it("uses the saved meeting in later follow-ups and reminders", () => {
+    const store = createMemoryStore();
+    startPrivate(store);
+    rememberPoll({ store, pollId: "p1", chatId: 7, messageId: 10 });
+    saveMeeting(store, [
+      "20.02.2027",
+      "19:30",
+      "Кафе у парка",
+      "Возьмите удобную обувь",
+      "Вечер с тёплым светом и музыкой",
+    ]);
+
+    const declined = planPollAnswer({
+      store,
+      pollId: "p1",
+      userId: 7,
+      optionIds: [1],
+    });
+    assert.match(declined.at(-1).text, /Вечер с тёплым светом и музыкой/);
+    assert.match(declined.at(-1).text, /напишите @kris_d_moll/);
+
+    planPollAnswer({ store, pollId: "p1", userId: 7, optionIds: [2] });
+    const unknown = planPollAnswer({
+      store,
+      pollId: "p1",
+      userId: 7,
+      optionIds: [2],
+    });
+    assert.equal(unknown.at(-2).text, "Вечер с тёплым светом и музыкой");
+    assert.equal(unknown.at(-1).text, "Вы придете на встречу?");
+
+    planPollAnswer({ store, pollId: "p1", userId: 7, optionIds: [0] });
+    const confirmed = planCallback({
+      store,
+      userId: 7,
+      chatId: 7,
+      data: "confirm_yes",
+    });
+    assert.match(confirmed[0].text, /20\.02\.2027/);
+    assert.match(confirmed[0].text, /Кафе у парка/);
+    assert.match(confirmed[0].text, /Возьмите удобную обувь/);
+
+    const event = currentEvent(store);
+    const plan = buildReminderPlan({
+      reminderMode: "schedule",
+      eventDatetime: event.eventDatetime,
+      timezone: "Europe/Minsk",
+      testDelaysSeconds: [20, 40],
+      scheduleOffsetsMinutes: [120],
+      event,
+      now: new Date("2027-02-20T10:00:00.000Z"),
+    });
+    assert.match(plan[0].text, /20\.02\.2027/);
+    assert.match(plan[0].text, /19:30/);
+    assert.match(plan[0].text, /Кафе у парка/);
+  });
+
+  it("lets only the organizer chat set the meeting", () => {
+    const store = createMemoryStore();
+    startPrivate(store, 7, 7);
+
+    const refused = privateText(store, "новая встреча", 8);
+    assert.equal(refused[0].text, "Задать встречу может только организатор.");
+    assert.equal(store.getEventSetup(), null);
+
+    const allowed = privateText(store, "/event", 7);
+    assert.equal(allowed[0].text, "Напишите дату встречи, например 15.01.2027.");
+  });
+
+  it("keeps vote-change buttons after event setup", () => {
+    const store = createMemoryStore();
+    const started = startPrivate(store);
+    saveMeeting(store, [
+      "20.02.2027",
+      "19:30",
+      "Кафе у парка",
+      "Возьмите удобную обувь",
+      "Вечер с тёплым светом и музыкой",
+    ]);
+
+    assert.deepEqual(
+      started[1].replyMarkup.inline_keyboard[0].map((button) => button.callback_data),
+      ["vote_yes", "vote_no", "vote_unknown"],
     );
   });
 });

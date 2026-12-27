@@ -1,10 +1,25 @@
-import { POLL_OPTIONS, POLL_QUESTION } from "./event.js";
+import { POLL_OPTIONS, POLL_QUESTION, currentEvent } from "./event.js";
+import {
+  eventDatetimeFromParts,
+  isEventSetupCommand,
+  isOrganizerChat,
+  nextSetupStep,
+  parseEventDate,
+  parseEventTime,
+  rememberOrganizerChat,
+} from "./event-setup.js";
 import {
   confirmAttendanceText,
   confirmKeyboard,
   declineFollowUpText,
   declinedAfterConfirmText,
   eventDetailsText,
+  eventSetupAskText,
+  eventSetupEmptyText,
+  eventSetupForbiddenText,
+  eventSetupInvalidDateText,
+  eventSetupInvalidTimeText,
+  eventSetupSavedText,
   groupWelcomeText,
   maybeComeText,
   maybeKeyboard,
@@ -28,7 +43,15 @@ function sendMessage(chatId, text, replyMarkup) {
   return action;
 }
 
-export function planStart({ store, userId, chatId, chatType, pollChatId, botUsername }) {
+export function planStart({
+  store,
+  userId,
+  chatId,
+  chatType,
+  pollChatId,
+  botUsername,
+  organizerChatId = "",
+}) {
   const actions = [];
   store.upsertUser(userId, {
     privateChatId: chatType === "private" ? chatId : store.getUser(userId)?.privateChatId,
@@ -37,6 +60,8 @@ export function planStart({ store, userId, chatId, chatType, pollChatId, botUser
   if (chatType !== "private") {
     return actions;
   }
+
+  rememberOrganizerChat({ store, chatId, organizerChatId });
 
   const target = resolvePollTarget({ pollChatId, privateChatId: chatId });
   const user = store.getUser(userId);
@@ -106,6 +131,7 @@ export function planSendPoll({ store, chatId, chatType, pollChatId, botUsername 
 export function planVoteFollowUp({ store, userId, vote }) {
   const user = store.getUser(userId);
   const chatId = user?.privateChatId;
+  const event = currentEvent(store);
 
   if (!chatId) {
     return [];
@@ -132,11 +158,11 @@ export function planVoteFollowUp({ store, userId, vote }) {
   }
 
   if (vote === VOTE.NO) {
-    actions.push(sendMessage(chatId, declineFollowUpText()));
+    actions.push(sendMessage(chatId, declineFollowUpText(event)));
     return actions;
   }
 
-  actions.push(sendMessage(chatId, vividDescriptionText()));
+  actions.push(sendMessage(chatId, vividDescriptionText(event)));
   actions.push(sendMessage(chatId, maybeComeText(), maybeKeyboard()));
   return actions;
 }
@@ -192,7 +218,7 @@ export function planCallback({ store, userId, chatId, data }) {
   if (data === "confirm_yes") {
     store.upsertUser(userId, { confirmed: true, latestVote: VOTE.YES });
     return [
-      sendMessage(chatId, eventDetailsText()),
+      sendMessage(chatId, eventDetailsText(currentEvent(store))),
       { type: "scheduleReminders", userId, chatId },
     ];
   }
@@ -200,12 +226,105 @@ export function planCallback({ store, userId, chatId, data }) {
   if (data === "confirm_no") {
     store.upsertUser(userId, { confirmed: false });
     return [
-      sendMessage(chatId, declinedAfterConfirmText()),
+      sendMessage(chatId, declinedAfterConfirmText(currentEvent(store))),
       { type: "cancelReminders", userId },
     ];
   }
 
   return [];
+}
+
+function startEventSetup(store, chatId) {
+  store.saveEventSetup({
+    chatId: String(chatId),
+    step: "date",
+    draft: {},
+  });
+  return [sendMessage(chatId, eventSetupAskText("date"))];
+}
+
+function applySetupAnswer(store, chatId, text) {
+  const setup = store.getEventSetup();
+  const step = setup.step;
+  const draft = { ...(setup.draft || {}) };
+  const value = text.trim();
+
+  if (!value) {
+    return [sendMessage(chatId, eventSetupEmptyText(step))];
+  }
+
+  if (step === "date") {
+    const date = parseEventDate(value);
+    if (!date) {
+      return [sendMessage(chatId, eventSetupInvalidDateText())];
+    }
+    draft.date = date;
+  } else if (step === "time") {
+    const time = parseEventTime(value);
+    if (!time) {
+      return [sendMessage(chatId, eventSetupInvalidTimeText())];
+    }
+    draft.time = time;
+  } else {
+    draft[step] = value;
+  }
+
+  const following = nextSetupStep(step);
+  if (following) {
+    store.saveEventSetup({
+      chatId: String(chatId),
+      step: following,
+      draft,
+    });
+    return [sendMessage(chatId, eventSetupAskText(following))];
+  }
+
+  const previous = currentEvent(store);
+  const saved = {
+    ...previous,
+    date: draft.date,
+    time: draft.time,
+    place: draft.place,
+    details: draft.details,
+    vividDescription: draft.vividDescription,
+    eventDatetime: eventDatetimeFromParts(draft.date, draft.time),
+  };
+  store.saveEvent(saved);
+  store.saveEventSetup(null);
+  return [sendMessage(chatId, eventSetupSavedText(saved))];
+}
+
+export function planPrivateText({
+  store,
+  chatId,
+  chatType,
+  text,
+  organizerChatId = "",
+}) {
+  if (chatType !== "private") {
+    return [];
+  }
+
+  const setup = store.getEventSetup();
+  const setupActive = setup && String(setup.chatId) === String(chatId);
+
+  if (isEventSetupCommand(text)) {
+    if (!isOrganizerChat({ chatId, organizerChatId, store })) {
+      return [sendMessage(chatId, eventSetupForbiddenText())];
+    }
+    rememberOrganizerChat({ store, chatId, organizerChatId });
+    return startEventSetup(store, chatId);
+  }
+
+  if (!setupActive) {
+    return [];
+  }
+
+  if (!isOrganizerChat({ chatId, organizerChatId, store })) {
+    return [];
+  }
+
+  return applySetupAnswer(store, chatId, text);
 }
 
 export function rememberPoll({ store, pollId, chatId, messageId }) {

@@ -1,5 +1,9 @@
 import { EVENT } from "./event.js";
 
+function meeting(event = EVENT) {
+  return event || EVENT;
+}
+
 export function welcomeText() {
   return [
     "Здравствуйте!",
@@ -59,48 +63,82 @@ export function confirmAttendanceText() {
   return "Вы точно придёте?";
 }
 
-export function vividDescriptionText() {
-  return EVENT.vividDescription;
+export function vividDescriptionText(event = EVENT) {
+  return meeting(event).vividDescription;
 }
 
 export function maybeComeText() {
   return "Вы придете на встречу?";
 }
 
-export function declineFollowUpText() {
+export function declineFollowUpText(event = EVENT) {
+  const current = meeting(event);
   return [
-    EVENT.vividDescription,
+    current.vividDescription,
     "",
-    `Если планы изменятся, напишите ${EVENT.kristinaContact}.`,
+    `Если планы изменятся, напишите ${current.kristinaContact}.`,
   ].join("\n");
 }
 
-export function declinedAfterConfirmText() {
+export function declinedAfterConfirmText(event = EVENT) {
   return [
     "Поняла, что вас не будет.",
-    `Если планы изменятся, напишите ${EVENT.kristinaContact}.`,
+    `Если планы изменятся, напишите ${meeting(event).kristinaContact}.`,
   ].join("\n");
 }
 
-export function eventDetailsText() {
+export function eventDetailsText(event = EVENT) {
+  const current = meeting(event);
   return [
-    `Детали встречи «${EVENT.title}»:`,
-    `Дата: ${EVENT.date}`,
-    `Время: ${EVENT.time} (по Минску)`,
-    `Место: ${EVENT.place}`,
-    `Детали: ${EVENT.details}`,
+    `Детали встречи «${current.title}»:`,
+    `Дата: ${current.date}`,
+    `Время: ${current.time} (по Минску)`,
+    `Место: ${current.place}`,
+    `Детали: ${current.details}`,
     "",
     "Напоминания придут в этот чат.",
   ].join("\n");
 }
 
-export function reminderText(whenLabel) {
+export function reminderText(whenLabel, event = EVENT) {
+  const current = meeting(event);
   return [
-    `Напоминание о встрече «${EVENT.title}».`,
-    `Когда: ${EVENT.date}, ${EVENT.time} (по Минску).`,
-    `Место: ${EVENT.place}.`,
+    `Напоминание о встрече «${current.title}».`,
+    `Когда: ${current.date}, ${current.time} (по Минску).`,
+    `Место: ${current.place}.`,
     whenLabel,
   ].join("\n");
+}
+
+export function eventSetupAskText(step) {
+  const prompts = {
+    date: "Напишите дату встречи, например 15.01.2027.",
+    time: "Напишите время встречи по Минску, например 18:00.",
+    place: "Напишите место встречи.",
+    details: "Напишите детали встречи.",
+    vividDescription: "Напишите яркое описание встречи.",
+  };
+  return prompts[step];
+}
+
+export function eventSetupInvalidDateText() {
+  return "Не получилось прочитать дату. Напишите её так: 15.01.2027.";
+}
+
+export function eventSetupInvalidTimeText() {
+  return "Не получилось прочитать время. Напишите его так: 18:00.";
+}
+
+export function eventSetupEmptyText(step) {
+  return eventSetupAskText(step);
+}
+
+export function eventSetupSavedText(event) {
+  return ["Встреча сохранена.", "", eventDetailsText(event)].join("\n");
+}
+
+export function eventSetupForbiddenText() {
+  return "Задать встречу может только организатор.";
 }
 
 export function confirmKeyboard() {

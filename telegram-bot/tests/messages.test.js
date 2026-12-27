@@ -5,6 +5,11 @@ import {
   declineFollowUpText,
   declinedAfterConfirmText,
   eventDetailsText,
+  eventSetupAskText,
+  eventSetupForbiddenText,
+  eventSetupInvalidDateText,
+  eventSetupInvalidTimeText,
+  eventSetupSavedText,
   groupWelcomeText,
   maybeComeText,
   pollUnavailableText,
@@ -16,6 +21,7 @@ import {
   vividDescriptionText,
   welcomeText,
 } from "../src/messages.js";
+import { EVENT } from "../src/event.js";
 
 const OPERATOR_NOTES =
   /тестов|токен|TELEGRAM|POLL_CHAT_ID|сервер|перезапуск|запущен|замените этот текст|после подтверждения/i;
@@ -38,6 +44,15 @@ function userFacingTexts() {
     eventDetailsText(),
     reminderText("Скоро встреча."),
     reminderText("До встречи около 120 мин."),
+    eventSetupAskText("date"),
+    eventSetupAskText("time"),
+    eventSetupAskText("place"),
+    eventSetupAskText("details"),
+    eventSetupAskText("vividDescription"),
+    eventSetupInvalidDateText(),
+    eventSetupInvalidTimeText(),
+    eventSetupSavedText(EVENT),
+    eventSetupForbiddenText(),
   ];
 }
 

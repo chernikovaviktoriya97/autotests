@@ -29,6 +29,7 @@ function parseNumberList(raw, fallback) {
 export function loadRuntimeConfig(env = process.env) {
   const token = readOptional(env, "TELEGRAM_BOT_TOKEN");
   const pollChatId = readOptional(env, "POLL_CHAT_ID");
+  const organizerChatId = readOptional(env, "ORGANIZER_CHAT_ID");
   const reminderMode = readOptional(env, "REMINDER_MODE") || "test";
   const eventDatetime = readOptional(env, "EVENT_DATETIME") || "2027-01-15T18:00:00";
 
@@ -39,6 +40,7 @@ export function loadRuntimeConfig(env = process.env) {
   return {
     token,
     pollChatId,
+    organizerChatId,
     reminderMode,
     eventDatetime,
     timezone: DEFAULT_TIMEZONE,

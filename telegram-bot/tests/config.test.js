@@ -16,6 +16,7 @@ describe("config", () => {
     const config = loadRuntimeConfig({});
     assert.equal(config.token, "");
     assert.equal(config.pollChatId, "");
+    assert.equal(config.organizerChatId, "");
     assert.equal(config.reminderMode, "test");
     assert.equal(config.timezone, "Europe/Minsk");
     assert.deepEqual(config.testDelaysSeconds, [20, 40]);

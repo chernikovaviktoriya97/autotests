@@ -7,6 +7,9 @@ function emptyState() {
     polls: {},
     reminders: [],
     updateOffset: 0,
+    event: null,
+    eventSetup: null,
+    organizerChatId: null,
   };
 }
 
@@ -54,6 +57,27 @@ export function createMemoryStore(initial = emptyState()) {
     getUpdateOffset() {
       return state.updateOffset;
     },
+    getEvent() {
+      return state.event;
+    },
+    saveEvent(event) {
+      state.event = event;
+      return state.event;
+    },
+    getEventSetup() {
+      return state.eventSetup;
+    },
+    saveEventSetup(setup) {
+      state.eventSetup = setup;
+      return state.eventSetup;
+    },
+    getOrganizerChatId() {
+      return state.organizerChatId;
+    },
+    saveOrganizerChatId(chatId) {
+      state.organizerChatId = chatId;
+      return state.organizerChatId;
+    },
   };
 }
 
@@ -91,6 +115,21 @@ export function createFileStore(filePath) {
     setUpdateOffset(offset) {
       memory.setUpdateOffset(offset);
       persist();
+    },
+    saveEvent(event) {
+      const saved = memory.saveEvent(event);
+      persist();
+      return saved;
+    },
+    saveEventSetup(setup) {
+      const saved = memory.saveEventSetup(setup);
+      persist();
+      return saved;
+    },
+    saveOrganizerChatId(chatId) {
+      const saved = memory.saveOrganizerChatId(chatId);
+      persist();
+      return saved;
     },
   };
 }

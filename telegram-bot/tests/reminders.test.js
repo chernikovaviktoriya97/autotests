@@ -41,4 +41,26 @@ describe("reminders", () => {
     assert.equal(plan[0].sendAt.toISOString(), "2027-01-14T15:00:00.000Z");
     assert.equal(plan[1].sendAt.toISOString(), "2027-01-15T13:00:00.000Z");
   });
+
+  it("uses the saved meeting date, time, and place in reminder text", () => {
+    const now = new Date("2026-12-27T12:00:00.000Z");
+    const plan = buildReminderPlan({
+      reminderMode: "test",
+      eventDatetime: "2027-02-20T19:30:00",
+      timezone: "Europe/Minsk",
+      testDelaysSeconds: [20],
+      scheduleOffsetsMinutes: [120],
+      event: {
+        title: "НАЗВАНИЕ_СОБЫТИЯ",
+        date: "20.02.2027",
+        time: "19:30",
+        place: "Кафе у парка",
+      },
+      now,
+    });
+
+    assert.match(plan[0].text, /20\.02\.2027/);
+    assert.match(plan[0].text, /19:30/);
+    assert.match(plan[0].text, /Кафе у парка/);
+  });
 });

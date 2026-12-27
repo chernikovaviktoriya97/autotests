@@ -7,12 +7,13 @@ export function buildReminderPlan({
   timezone,
   testDelaysSeconds,
   scheduleOffsetsMinutes,
+  event,
   now = new Date(),
 }) {
   if (reminderMode === "test") {
     return testDelaysSeconds.map((delaySeconds) => ({
       sendAt: new Date(now.getTime() + delaySeconds * 1000),
-      text: reminderText("Скоро встреча."),
+      text: reminderText("Скоро встреча.", event),
     }));
   }
 
@@ -23,7 +24,7 @@ export function buildReminderPlan({
       const sendAt = new Date(eventAt.getTime() - offsetMinutes * 60 * 1000);
       return {
         sendAt,
-        text: reminderText(`До встречи около ${offsetMinutes} мин.`),
+        text: reminderText(`До встречи около ${offsetMinutes} мин.`, event),
       };
     })
     .filter((item) => item.sendAt.getTime() > now.getTime());
