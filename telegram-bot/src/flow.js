@@ -11,6 +11,7 @@ import {
   recordedVoteText,
   retractedVoteText,
   staleFollowUpText,
+  vividDescriptionText,
   voteKeyboard,
   welcomeText,
 } from "./messages.js";
@@ -136,6 +137,7 @@ export function planVoteFollowUp({ store, userId, vote }) {
     return actions;
   }
 
+  actions.push(sendMessage(chatId, vividDescriptionText()));
   actions.push(sendMessage(chatId, maybeComeText(), maybeKeyboard()));
   return actions;
 }
@@ -180,7 +182,15 @@ export function planCallback({ store, userId, chatId, data }) {
     return [sendMessage(chatId, staleFollowUpText())];
   }
 
-  if (data === "confirm_yes" || data === "maybe_yes") {
+  if (data === "maybe_yes") {
+    return planVoteFollowUp({ store, userId, vote: VOTE.YES });
+  }
+
+  if (data === "maybe_no") {
+    return planVoteFollowUp({ store, userId, vote: VOTE.NO });
+  }
+
+  if (data === "confirm_yes") {
     store.upsertUser(userId, { confirmed: true, latestVote: VOTE.YES });
     return [
       sendMessage(chatId, eventDetailsText()),
@@ -188,7 +198,7 @@ export function planCallback({ store, userId, chatId, data }) {
     ];
   }
 
-  if (data === "confirm_no" || data === "maybe_no") {
+  if (data === "confirm_no") {
     store.upsertUser(userId, { confirmed: false });
     return [
       sendMessage(chatId, declinedAfterConfirmText()),

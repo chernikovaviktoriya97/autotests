@@ -48,12 +48,12 @@ export function confirmAttendanceText() {
   return "Вы точно придёте?";
 }
 
+export function vividDescriptionText() {
+  return EVENT.vividDescription;
+}
+
 export function maybeComeText() {
-  return [
-    "Получится ли прийти?",
-    "",
-    EVENT.vividDescription,
-  ].join("\n");
+  return "Вы придете на встречу?";
 }
 
 export function declineFollowUpText() {
@@ -114,8 +114,8 @@ export function maybeKeyboard() {
   return {
     inline_keyboard: [
       [
-        { text: "Да, приду", callback_data: "maybe_yes" },
-        { text: "Нет, не получится", callback_data: "maybe_no" },
+        { text: "Да", callback_data: "maybe_yes" },
+        { text: "Нет", callback_data: "maybe_no" },
       ],
     ],
   };

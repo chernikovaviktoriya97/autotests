@@ -105,7 +105,7 @@ describe("private chat flow", () => {
     );
   });
 
-  it("asks Не знаю voters whether they will come and sends the vivid description", () => {
+  it("sends the vivid description, then asks Не знаю voters whether they will come", () => {
     const store = createMemoryStore();
     startPrivate(store);
     rememberPoll({ store, pollId: "p1", chatId: 7, messageId: 10 });
@@ -117,10 +117,59 @@ describe("private chat flow", () => {
       optionIds: [2],
     });
 
-    const last = actions.at(-1);
-    assert.match(last.text, /Получится ли прийти/);
-    assert.match(last.text, new RegExp(EVENT.vividDescription));
-    assert.equal(last.replyMarkup.inline_keyboard[0][0].callback_data, "maybe_yes");
+    assert.equal(store.getUser(7).latestVote, VOTE.UNKNOWN);
+    assert.equal(actions.at(-2).text, EVENT.vividDescription);
+    assert.equal(actions.at(-1).text, "Вы придете на встречу?");
+    assert.deepEqual(
+      actions.at(-1).replyMarkup.inline_keyboard[0].map((button) => button.text),
+      ["Да", "Нет"],
+    );
+    assert.equal(actions.at(-1).replyMarkup.inline_keyboard[0][0].callback_data, "maybe_yes");
+    assert.equal(actions.at(-1).replyMarkup.inline_keyboard[0][1].callback_data, "maybe_no");
+  });
+
+  it("continues the existing Да path after Не знаю and Да", () => {
+    const store = createMemoryStore();
+    startPrivate(store);
+    rememberPoll({ store, pollId: "p1", chatId: 7, messageId: 10 });
+    planPollAnswer({ store, pollId: "p1", userId: 7, optionIds: [2] });
+
+    const actions = planCallback({
+      store,
+      userId: 7,
+      chatId: 7,
+      data: "maybe_yes",
+    });
+
+    assert.equal(store.getUser(7).latestVote, VOTE.YES);
+    assert.equal(store.getUser(7).confirmed, false);
+    assert.match(actions[0].text, /Записала ваш ответ: Да/);
+    assert.equal(actions.at(-1).text, "Вы точно придёте?");
+    assert.equal(actions.at(-1).replyMarkup.inline_keyboard[0][0].callback_data, "confirm_yes");
+  });
+
+  it("continues the existing Нет path after Не знаю and Нет", () => {
+    const store = createMemoryStore();
+    startPrivate(store);
+    rememberPoll({ store, pollId: "p1", chatId: 7, messageId: 10 });
+    planPollAnswer({ store, pollId: "p1", userId: 7, optionIds: [2] });
+
+    const actions = planCallback({
+      store,
+      userId: 7,
+      chatId: 7,
+      data: "maybe_no",
+    });
+
+    assert.equal(store.getUser(7).latestVote, VOTE.NO);
+    assert.equal(store.getUser(7).confirmed, false);
+    const last = actions.at(-1).text;
+    assert.match(last, new RegExp(EVENT.vividDescription));
+    assert.match(last, /напишите @kris_d_moll/);
+    assert.equal(
+      actions.some((action) => action.type === "scheduleReminders"),
+      false,
+    );
   });
 });
 
@@ -166,10 +215,38 @@ describe("revote", () => {
     });
 
     assert.equal(store.getUser(7).latestVote, VOTE.UNKNOWN);
-    const last = actions.at(-1);
-    assert.match(last.text, /Получится ли прийти/);
-    assert.match(last.text, new RegExp(EVENT.vividDescription));
-    assert.equal(last.replyMarkup.inline_keyboard[0][0].callback_data, "maybe_yes");
+    assert.equal(actions.at(-2).text, EVENT.vividDescription);
+    assert.equal(actions.at(-1).text, "Вы придете на встречу?");
+    assert.deepEqual(
+      actions.at(-1).replyMarkup.inline_keyboard[0].map((button) => button.text),
+      ["Да", "Нет"],
+    );
+    assert.equal(actions.at(-1).replyMarkup.inline_keyboard[0][0].callback_data, "maybe_yes");
+  });
+
+  it("ignores a previous Не знаю Да button after the vote changed to Нет", () => {
+    const store = createMemoryStore();
+    startPrivate(store);
+    rememberPoll({ store, pollId: "p1", chatId: 7, messageId: 10 });
+
+    planPollAnswer({ store, pollId: "p1", userId: 7, optionIds: [2] });
+    planPollAnswer({ store, pollId: "p1", userId: 7, optionIds: [1] });
+
+    const actions = planCallback({
+      store,
+      userId: 7,
+      chatId: 7,
+      data: "maybe_yes",
+    });
+
+    assert.equal(store.getUser(7).latestVote, VOTE.NO);
+    assert.equal(store.getUser(7).confirmed, false);
+    assert.equal(actions.length, 1);
+    assert.match(actions[0].text, /неактуален/);
+    assert.equal(
+      actions.some((action) => action.type === "scheduleReminders"),
+      false,
+    );
   });
 
   it("runs the existing Нет branch when the vote button changes Да to Нет", () => {
