@@ -1,10 +1,12 @@
 const SETUP_STEPS = ["date", "time", "place", "details", "vividDescription"];
 
 export function isEventSetupCommand(text) {
-  const normalized = text
+  const normalized = String(text ?? "")
+    .normalize("NFKC")
+    .replace(/[\p{Cf}\p{Cc}]/gu, "")
+    .replace(/[«»"'“”„‟]/gu, "")
     .trim()
     .toLowerCase()
-    .replace(/^[«»"'“”„‟]+|[«»"'“”„‟]+$/gu, "")
     .replace(/[.!?…]+$/u, "")
     .replace(/\s+/g, " ")
     .trim();
@@ -72,14 +74,18 @@ export function eventDatetimeFromParts(date, time) {
   return `${year}-${month}-${day}T${parsedTime}:00`;
 }
 
-export function isOrganizerChat({ chatId, organizerChatId, store }) {
-  const configured = organizerChatId ? String(organizerChatId) : "";
-  const saved = store.getOrganizerChatId() ? String(store.getOrganizerChatId()) : "";
+function normalizeChatId(value) {
+  return value === undefined || value === null || value === "" ? "" : String(value).trim();
+}
+
+export function isOrganizerChat({ chatId, userId, organizerChatId, store }) {
+  const configured = normalizeChatId(organizerChatId);
+  const saved = normalizeChatId(store.getOrganizerChatId());
   const allowed = configured || saved;
   if (!allowed) {
     return true;
   }
-  return String(chatId) === allowed;
+  return normalizeChatId(chatId) === allowed || normalizeChatId(userId) === allowed;
 }
 
 export function rememberOrganizerChat({ store, chatId, organizerChatId }) {

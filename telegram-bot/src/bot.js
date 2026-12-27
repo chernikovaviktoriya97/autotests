@@ -10,6 +10,18 @@ import {
 import { voteKeyboard } from "./messages.js";
 import { buildReminderPlan, createReminderScheduler } from "./reminders.js";
 
+function isBotCommand(text, command) {
+  return (
+    text === command ||
+    text.startsWith(`${command} `) ||
+    text.startsWith(`${command}@`)
+  );
+}
+
+function privateChatType(chat) {
+  return chat.type || (Number(chat.id) > 0 ? "private" : chat.type);
+}
+
 export function createBot({ api, store, config, now = () => new Date() }) {
   let botUsername = "";
 
@@ -78,13 +90,13 @@ export function createBot({ api, store, config, now = () => new Date() }) {
       const userId = update.message.from.id;
       const text = update.message.text.trim();
 
-      if (text === "/start" || text.startsWith("/start ")) {
+      if (isBotCommand(text, "/start")) {
         await runActions(
           planStart({
             store,
             userId,
             chatId: chat.id,
-            chatType: chat.type,
+            chatType: privateChatType(chat),
             pollChatId: config.pollChatId,
             botUsername,
             organizerChatId: config.organizerChatId,
@@ -93,12 +105,12 @@ export function createBot({ api, store, config, now = () => new Date() }) {
         return;
       }
 
-      if (text === "/poll" || text.startsWith("/poll ")) {
+      if (isBotCommand(text, "/poll")) {
         await runActions(
           planSendPoll({
             store,
             chatId: chat.id,
-            chatType: chat.type,
+            chatType: privateChatType(chat),
             pollChatId: config.pollChatId,
             botUsername,
           }),
@@ -110,8 +122,9 @@ export function createBot({ api, store, config, now = () => new Date() }) {
         planPrivateText({
           store,
           chatId: chat.id,
-          chatType: chat.type || (Number(chat.id) > 0 ? "private" : chat.type),
+          chatType: privateChatType(chat),
           text,
+          userId,
           organizerChatId: config.organizerChatId,
         }),
       );

@@ -303,6 +303,7 @@ export function planPrivateText({
   chatId,
   chatType,
   text,
+  userId,
   organizerChatId = "",
 }) {
   if (chatType !== "private") {
@@ -313,7 +314,7 @@ export function planPrivateText({
   const setupActive = setup && String(setup.chatId) === String(chatId);
 
   if (isEventSetupCommand(text)) {
-    if (!isOrganizerChat({ chatId, organizerChatId, store })) {
+    if (!isOrganizerChat({ chatId, userId, organizerChatId, store })) {
       return [sendMessage(chatId, eventSetupForbiddenText())];
     }
     rememberOrganizerChat({ store, chatId, organizerChatId });
@@ -324,7 +325,7 @@ export function planPrivateText({
     return [];
   }
 
-  if (!isOrganizerChat({ chatId, organizerChatId, store })) {
+  if (!isOrganizerChat({ chatId, userId, organizerChatId, store })) {
     return [];
   }
 
